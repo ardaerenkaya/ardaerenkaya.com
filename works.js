@@ -1,5 +1,15 @@
 window.WORKS = [
   /* ▼▼▼ YENİ İŞİ BU SATIRIN ALTINA YAPIŞTIR ▼▼▼ */
+    {
+    title: "Rüya",
+    client: "AZRAIDEN",
+    role: "Mix, mastering, recording, production and arrangement",
+    category: "Music",
+    year: "2026",
+    link: "https://open.spotify.com/track/3z5j3YHj7DyOuiJDSRtFjt",
+    cover: "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02080c1447637848d6f8306792"
+  },
+
 
   {
     title: "I Loved You Vodyanitsa",
