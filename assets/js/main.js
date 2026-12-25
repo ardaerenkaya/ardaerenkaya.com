@@ -1,318 +1,247 @@
 (function () {
-  const data = window.ARDA_SITE || { works: [], socials: [] };
+  "use strict";
   const root = document.documentElement;
   const base = root.dataset.base || ".";
+  const works = Array.isArray(window.WORKS) ? window.WORKS.filter((w) => w && w.title) : null;
+  const contact = window.CONTACT || { email: "", links: [] };
+  /* Motion is on unless the visitor asked their device for less of it. */
+  const motionOk = matchMedia("(prefers-reduced-motion: no-preference)").matches && "animate" in Element.prototype;
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 
-  const joinBase = (path) => {
-    if (!path || path === "#") return path || "";
-    if (/^(https?:|mailto:)/.test(path)) return path;
-    return `${base.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const safeUrl = (u) => (/^(https?:|mailto:)/i.test(u) ? u : "#");
+
+  const slugify = (s) =>
+    String(s).replace(/ı/g, "i").replace(/İ/g, "I").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  /* Turns a public link into an embeddable player. Returns null for services that can't be embedded. */
+  function player(url) {
+    const u = String(url || "").trim();
+    let m;
+    if ((m = u.match(/(?:youtu\.be\/|[?&]v=|youtube\.com\/(?:embed|shorts|live)\/)([\w-]{11})/)))
+      return {
+        name: "YouTube", kind: /\/shorts\//.test(u) ? "tall" : "video",
+        src: `https://www.youtube.com/embed/${m[1]}?rel=0&playsinline=1`,
+        thumb: `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg`, poster: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`,
+        url: /\/shorts\//.test(u) ? `https://www.youtube.com/shorts/${m[1]}` : `https://www.youtube.com/watch?v=${m[1]}`
+      };
+    if ((m = u.match(/youtube\.com\/playlist\?.*?list=([\w-]+)/)))
+      return { name: "YouTube", kind: "video", src: `https://www.youtube.com/embed/videoseries?list=${m[1]}`, url: `https://www.youtube.com/playlist?list=${m[1]}` };
+    if ((m = u.match(/vimeo\.com\/(?:.*\/)?(\d{6,})(?:\/([0-9a-f]{8,}))?/))) {
+      const h = m[2] || (u.match(/[?&]h=([0-9a-f]+)/) || [])[1];
+      return { name: "Vimeo", kind: "video", src: `https://player.vimeo.com/video/${m[1]}?dnt=1${h ? `&h=${h}` : ""}`, url: `https://vimeo.com/${m[1]}${h ? `/${h}` : ""}` };
+    }
+    if ((m = u.match(/open\.spotify\.com\/(?:intl-[\w-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/(\w+)/)))
+      return { name: "Spotify", kind: "audio", height: /track|episode|show/.test(m[1]) ? 152 : 352, src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, url: `https://open.spotify.com/${m[1]}/${m[2]}` };
+    if (/^https?:\/\/(www\.|m\.)?soundcloud\.com\/[^/]+\/[^/]+/.test(u)) {
+      const clean = u.split("?")[0].replace("//m.", "//");
+      return { name: "SoundCloud", kind: "audio", height: /\/sets\//.test(u) ? 380 : 166, src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(clean)}&color=%23000000&show_teaser=false`, url: clean };
+    }
+    if ((m = u.match(/music\.apple\.com\/(\w\w)\/(album|song|playlist|music-video)\/(.+)/)))
+      return { name: "Apple Music", kind: "audio", height: /[?&]i=/.test(u) || m[2] === "song" ? 175 : 450, src: `https://embed.music.apple.com/${m[1]}/${m[2]}/${m[3]}`, url: u };
+    if ((m = u.match(/deezer\.com\/(?:\w\w\/)?(track|album|playlist)\/(\d+)/)))
+      return { name: "Deezer", kind: "audio", height: m[1] === "track" ? 150 : 350, src: `https://widget.deezer.com/widget/auto/${m[1]}/${m[2]}`, url: `https://www.deezer.com/${m[1]}/${m[2]}` };
+    return null;
+  }
+
+  const linkName = (u) => {
+    const known = [["spotify", "Spotify"], ["music.apple", "Apple Music"], ["apps.apple", "App Store"], ["play.google", "Google Play"],
+      ["youtu", "YouTube"], ["soundcloud", "SoundCloud"], ["bandcamp", "Bandcamp"], ["vimeo", "Vimeo"], ["deezer", "Deezer"], ["tidal", "TIDAL"], ["netflix", "Netflix"], ["mubi", "MUBI"], ["imdb", "IMDb"], ["instagram", "Instagram"], ["steampowered", "Steam"]];
+    const hit = known.find(([k]) => u.includes(k));
+    return hit ? hit[1] : u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
   };
 
-  const qs = (selector, scope = document) => scope.querySelector(selector);
-  const qsa = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+  /* ── One work ── */
+  function workItem(w, id) {
+    const main = w.link || w.youtube || "";
+    const p = player(main);
+    const image = w.image ? (/^(https?:|blob:|data:)/.test(w.image) ? w.image : `${base}/assets/images/${encodeURIComponent(w.image)}`) : /^https?:/.test(w.cover || "") ? w.cover : "";
+    const thumb = image || (p && p.thumb) || "";
+    const links = (w.links || []).map((l) => (Array.isArray(l) ? l : [linkName(l), l]));
+    if (main) links.unshift(p ? [p.name, p.url] : [linkName(main), main]);
 
-  function currentTheme() {
-    const saved = window.localStorage.getItem("arda-theme");
-    if (saved === "dark" || saved === "light") return saved;
-    return "light";
-  }
+    const li = document.createElement("li");
+    li.className = "work";
+    li.id = id;
+    li.dataset.category = w.category || "";
+    li.innerHTML = `
+      <div class="work-row">
+        <div class="work-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(String(w.title).trim().charAt(0))}</span>`}</div>
+        <h3 class="work-title"><button type="button" aria-expanded="false" aria-controls="${id}-panel">${esc(w.title)}</button></h3>
+        <p class="work-client">${esc(w.client)}</p>
+        <p class="work-role">${esc(w.role)}${w.year ? `<span>${esc(w.year)}</span>` : ""}</p>
+        <span class="work-sign" aria-hidden="true"></span>
+      </div>
+      <div class="work-panel" id="${id}-panel" hidden><div class="work-inner">
+        <div class="work-media${p ? ` is-${p.kind}` : ""}"></div>
+        <div class="work-info">
+          ${w.text ? `<p>${esc(w.text)}</p>` : ""}
+          ${links.length ? `<ul class="work-links">${links.map(([n, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join("")}</ul>` : ""}
+        </div>
+      </div></div>`;
 
-  function applyTheme(theme) {
-    document.body.classList.toggle("theme-dark", theme === "dark");
-    root.dataset.theme = theme;
-    qsa("[data-theme-toggle]").forEach((button) => {
-      const isDark = theme === "dark";
-      button.setAttribute("aria-pressed", String(isDark));
-      button.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-    });
-  }
+    const button = li.querySelector("button");
+    const panel = li.querySelector(".work-panel");
+    const media = li.querySelector(".work-media");
 
-  function bindThemeToggle() {
-    qsa(".nav-links").forEach((nav) => {
-      if (qs("[data-theme-toggle]", nav)) return;
-      nav.insertAdjacentHTML(
-        "beforeend",
-        '<button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span></span></button>'
-      );
-    });
-
-    qsa("[data-theme-toggle]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const next = root.dataset.theme === "dark" ? "light" : "dark";
-        window.localStorage.setItem("arda-theme", next);
-        applyTheme(next);
-      });
-    });
-
-    applyTheme(currentTheme());
-  }
-
-  function renderSocials() {
-    qsa("[data-socials]").forEach((container) => {
-      container.innerHTML = data.socials
-        .map((item) => {
-          const pending = item.url === "#";
-          const externalAttrs = item.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noreferrer"';
-          return `<a class="social-link${pending ? " is-pending" : ""}" href="${item.url}" ${
-            pending ? 'aria-label="' + item.label + ' link pending"' : externalAttrs
-          }>${item.label}</a>`;
-        })
-        .join("");
-    });
-  }
-
-  function workImage(work) {
-    if (work.image) {
-      return `<img src="${joinBase(work.image)}" alt="${work.title}" loading="eager" decoding="sync">`;
+    function fillMedia() {
+      if (p && p.name === "YouTube" && location.protocol === "file:")
+        /* YouTube refuses to play inside pages opened from the computer (error 153), so the cover links to the video instead. */
+        media.innerHTML = `<a class="local-video" aria-label="${esc(w.title)}, YouTube" href="${esc(p.url)}" target="_blank" rel="noopener">${p.poster ? `<img src="${esc(p.poster)}" alt="">` : ""}</a>`;
+      else if (p)
+        media.innerHTML = `<iframe src="${esc(p.src)}" title="${esc(w.title)}, ${p.name}"${p.height ? ` height="${p.height}"` : ""} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+      else media.innerHTML = image ? `<img src="${esc(image)}" alt="${esc(w.title)}">` : "";
+      media.hidden = !p && !image;
     }
-    return "";
+
+    let motion = null;
+    li.toggle = (open, animate) => {
+      if (motion) motion.cancel();
+      motion = null;
+      button.setAttribute("aria-expanded", String(open));
+      li.classList.toggle("is-open", open);
+      if (open) {
+        fillMedia();
+        panel.hidden = false;
+      }
+      /* The player exists only while the work is open, so closing it stops the sound. */
+      const done = () => {
+        if (open) return;
+        panel.hidden = true;
+        media.innerHTML = "";
+      };
+      if (!animate || !motionOk) return done();
+      const frames = [{ height: "0px", opacity: 0 }, { height: `${panel.scrollHeight}px`, opacity: 1 }];
+      const run = panel.animate(open ? frames : frames.reverse(), { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" });
+      motion = run;
+      run.onfinish = () => { if (motion === run) { motion = null; done(); } };
+    };
+    return li;
   }
 
-  function videoPlaceholder(work) {
-    return `<div class="video-placeholder" role="img" aria-label="${work.title} video placeholder">
-      <span></span>
-      <small>Video will be added later</small>
-    </div>`;
-  }
-
-  function videoEmbed(work) {
-    if (!work.videoUrl) return "";
-    return `<div class="video-embed"><iframe src="${work.videoUrl}" title="${work.title}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
-  }
-
-  function workMedia(work) {
-    const image = workImage(work);
-    if (image) return image;
-    if (work.mediaType === "video") return videoPlaceholder(work);
-    return "";
-  }
-
-  function workCard(work) {
-    const media = workMedia(work);
-    return `<article class="work-card${media ? "" : " is-text-only"}" data-type="${work.type}" data-slug="${work.slug}">
-      <a href="${joinBase(work.url)}">
-        ${media ? `<div class="work-media">${media}</div>` : ""}
-        <div class="work-copy">
-          <h3>${work.title}</h3>
-          <p>${work.summary}</p>
-          <span>${work.eyebrow}${work.year ? " / " + work.year : ""}</span>
-        </div>
-      </a>
-    </article>`;
-  }
-
-  function listedWorks() {
-    return data.works.filter((work) => work.hiddenFromWorks !== true);
-  }
-
-  function renderFeaturedWorks() {
-    qsa("[data-featured-works]").forEach((container) => {
-      container.innerHTML = listedWorks().slice(0, 4).map(workCard).join("");
-    });
-  }
-
-  function renderAllWorks() {
-    qsa("[data-all-works]").forEach((container) => {
-      container.innerHTML = listedWorks().map(workCard).join("");
-    });
-  }
-
-  function projectLinks(work) {
-    if (Array.isArray(work.links) && work.links.length) return work.links;
-    if (work.externalUrl) return [{ label: "Visit project", url: work.externalUrl }];
-    return [];
-  }
-
-  function renderProjectLinks(work) {
-    return projectLinks(work)
-      .map((link) => `<a class="button-link" href="${link.url}" target="_blank" rel="noreferrer">${link.label}</a>`)
-      .join("");
-  }
-
-  function renderList(items) {
-    return `<ul>${(items || []).map((item) => `<li>${item}</li>`).join("")}</ul>`;
-  }
-
-  function renderDownloadLinks(work) {
-    return (work.downloads || [])
-      .map((item) => {
-        const disabled = !item.url || item.url === "#";
-        const attrs = disabled
-          ? 'href="#" aria-disabled="true" onclick="return false"'
-          : `href="${joinBase(item.url)}" download`;
-        return `<a class="plugin-button${disabled ? " is-disabled" : ""}" ${attrs}>
-          <span>${item.label}</span>
-          ${item.note ? `<small>${item.note}</small>` : ""}
-        </a>`;
-      })
-      .join("");
-  }
-
-  function renderPluginWave() {
-    const bars = [14, 24, 38, 18, 30, 12, 22, 34, 17, 28, 44, 20, 31, 16, 40, 26, 13, 29, 36, 19, 33, 15, 27, 21];
-    return `<div class="plugin-wave" aria-hidden="true">${bars
-      .map((height, index) => `<span style="--h:${height}px; --i:${index}"></span>`)
-      .join("")}</div>`;
-  }
-
-  function renderPluginDetail(target, work) {
-    const downloads = renderDownloadLinks(work);
-    target.innerHTML = `<section class="plugin-hero">
-      <div class="plugin-copy">
-        <h1><span>real-time dialogue</span><span>noise reduction plugin</span></h1>
-        <p>Tek düğmeli, gerçek zamanlı ve ücretsiz noise reduction plug-in.</p>
-        <div class="plugin-actions">${downloads}</div>
-      </div>
-      <div class="plugin-control" aria-label="De-Noizen interface preview">
-        <div class="plugin-arc"></div>
-        <div class="plugin-knob">
-          <span class="plugin-knob-face"></span>
-          <span class="plugin-indicator"></span>
-        </div>
-        <div class="plugin-label">
-          <strong>DE-NOIZEN</strong>
-        </div>
-      </div>
-      ${renderPluginWave()}
-    </section>
-    <section class="plugin-info">
-      <div>
-        <p class="plugin-kicker">Plug-in</p>
-        <h2>De-Noizen</h2>
-      </div>
-      <div>
-        <div class="plugin-docs">
-          <p>${work.detail}</p>
-          <h3>Şu alanlarda kullanılabilir:</h3>
-          ${renderList(work.useCases)}
-          ${(work.workflow || []).map((item) => `<p>${item}</p>`).join("")}
-          <h3>Önerilen başlangıç seviyeleri:</h3>
-          ${renderList(work.reductionLevels)}
-          <p>${work.recommendation}</p>
-          <h3>Kurulum</h3>
-          <h4>Windows</h4>
-          ${(work.installation.windows || [])
-            .map((item) => (item.includes("\\") ? `<code>${item}</code>` : `<p>${item}</p>`))
-            .join("")}
-          <h4>macOS</h4>
-          ${(work.installation.macos || [])
-            .map((item) => (item.startsWith("/") ? `<code>${item}</code>` : `<p>${item}</p>`))
-            .join("")}
-          <h4>Manuel Kurulum</h4>
-          ${(work.installation.manual || [])
-            .map((item) => (item.includes("\\") ? `<code>${item}</code>` : `<p>${item}</p>`))
-            .join("")}
-          <h4>Güvenlik</h4>
-          <p>${work.installation.security} <a href="${work.installation.virusTotalUrl}" target="_blank" rel="noreferrer">VirusTotal</a></p>
-        </div>
-        <dl>
-          <div><dt>Platform</dt><dd>Windows / macOS</dd></div>
-          <div><dt>Status</dt><dd>${work.status}</dd></div>
-          <div><dt>Role</dt><dd>${work.role}</dd></div>
-        </dl>
-      </div>
-    </section>`;
-  }
-
-  function renderDetail() {
-    const target = qs("[data-work-detail]");
-    if (!target) return;
-
-    const slug = target.dataset.workDetail;
-    const work = data.works.find((item) => item.slug === slug);
-
-    if (!work) {
-      document.body.classList.remove("plugin-body");
-      target.innerHTML = `<section class="detail-shell"><p class="eyebrow">Work not found</p><h1>Bu is henuz eklenmedi.</h1><a class="text-link" href="${joinBase("works/")}">Works'a don</a></section>`;
-      document.title = "Work not found | Arda Eren Kaya";
+  /* ── Lists ── */
+  function renderList(list) {
+    if (!works) {
+      list.outerHTML = `<p class="notice">The list of works could not be loaded. You can find recent work on <a href="https://www.youtube.com/@ArdaErenKaya">YouTube</a>.</p>`;
+      console.error("works.js okunamadı. Son eklenen blokta eksik virgül, tırnak veya parantez olabilir.");
       return;
     }
+    const seen = {};
+    const items = works.map((w) => {
+      const s = slugify(w.title) || "work";
+      seen[s] = (seen[s] || 0) + 1;
+      return workItem(w, seen[s] > 1 ? `${s}-${seen[s]}` : s);
+    });
+    const limit = Number(list.dataset.works) || items.length;
+    items.slice(0, limit).forEach((li) => list.append(li));
 
-    const isPlugin = work.isPluginLanding === true;
-    document.body.classList.toggle("plugin-body", isPlugin);
-    target.classList.toggle("plugin-page", isPlugin);
-    if (isPlugin) qsa("[data-theme-toggle]").forEach((button) => button.remove());
-    document.title = `${work.title} | Arda Eren Kaya`;
-    const metaDescription = qs('meta[name="description"]');
-    if (metaDescription) metaDescription.setAttribute("content", work.summary);
+    const openOnly = (target) => $$(".work.is-open", list).forEach((o) => o !== target && o.toggle(false));
 
-    if (isPlugin) {
-      renderPluginDetail(target, work);
-      return;
-    }
+    list.addEventListener("click", (e) => {
+      const button = e.target.closest(".work-title button");
+      if (!button) return;
+      const li = button.closest(".work");
+      const open = !li.classList.contains("is-open");
+      const before = li.getBoundingClientRect().top;
+      openOnly(li);
+      /* Keep the clicked row where it was when a work above it closes. */
+      window.scrollBy({ top: li.getBoundingClientRect().top - before, behavior: "instant" });
+      li.toggle(open, true);
+      history.replaceState(null, "", open ? `#${li.id}` : location.pathname + location.search);
+    });
 
-    const image = work.image
-      ? `<img src="${joinBase(work.image)}" alt="${work.title}" loading="lazy" decoding="async">`
-      : "";
-    const embed = work.mediaType === "video" ? videoEmbed(work) : "";
-    const media = embed
-      ? `<figure class="detail-media">${embed}</figure>`
-      : work.mediaType === "video"
-        ? `<figure class="detail-media">${videoPlaceholder(work)}</figure>`
-        : image
-          ? `<figure class="detail-media">${image}</figure>`
-          : "";
-    const links = renderProjectLinks(work);
-    const detail = work.detailHtml || work.detail;
-    const eyebrow = [work.eyebrow, work.status].filter(Boolean).join(" / ");
-    const contactLink =
-      work.showContact === true
-        ? `<a class="button-link${links ? " secondary" : ""}" href="${joinBase("contact/")}">Contact</a>`
-        : "";
-    const actions = `${links}${contactLink}`;
-    target.innerHTML = `<section class="detail-hero">
-      <div class="detail-copy">
-        <a class="back-link" href="${joinBase("works/")}">Works</a>
-        ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
-        <h1>${work.title}</h1>
-        <p class="lead">${detail}</p>
-        ${actions ? `<div class="detail-actions">${actions}</div>` : ""}
-        <div class="detail-meta">
-          <span>${work.role}</span>
-          ${work.year ? `<span>${work.year}</span>` : ""}
-        </div>
-      </div>
-      ${media}
-    </section>`;
+    const openFromHash = () => {
+      const li = items.find((i) => i.id === decodeURIComponent(location.hash.slice(1)));
+      if (!li || !li.isConnected) return;
+      li.hidden = false;
+      openOnly(li);
+      li.toggle(true);
+      li.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    renderFilters(list);
   }
 
-  function bindFilters() {
-    const filterBar = qs("[data-work-filters]");
-    const list = qs("[data-all-works]");
-    if (!filterBar || !list) return;
-
-    const types = ["All", ...new Set(listedWorks().map((work) => work.type))];
-    filterBar.innerHTML = types
-      .map(
-        (type) =>
-          `<button type="button" class="${type === "All" ? "is-active" : ""}" data-filter="${type}">${type}</button>`
-      )
-      .join("");
-
-    filterBar.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-filter]");
-      if (!btn) return;
-      const active = btn.dataset.filter;
-      qsa("[data-filter]", filterBar).forEach((b) =>
-        b.classList.toggle("is-active", b === btn)
-      );
-      qsa(".work-card", list).forEach((card) => {
-        const match = active === "All" || card.dataset.type === active;
-        card.hidden = !match;
-      });
+  function renderFilters(list) {
+    const bar = document.querySelector("[data-filters]");
+    if (!bar) return;
+    const names = ["All", ...new Set(works.map((w) => w.category).filter(Boolean))];
+    bar.innerHTML = names.map((n, i) => `<button type="button" aria-pressed="${i === 0}">${esc(n)}</button>`).join("");
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const apply = () => {
+        $$("button", bar).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        $$(".work", list).forEach((li) => {
+          li.hidden = b.textContent !== "All" && li.dataset.category !== b.textContent;
+          if (li.hidden && li.classList.contains("is-open")) li.toggle(false);
+        });
+      };
+      if (motionOk && document.startViewTransition) document.startViewTransition(apply);
+      else apply();
     });
   }
 
-  // ── init ──────────────────────────────────────────────────────────────────
-  bindThemeToggle();
-  renderSocials();
-  renderFeaturedWorks();
-  renderAllWorks();
-  renderDetail();
-  bindFilters();
+  /* ── Contact links ── */
+  function renderContact() {
+    const link = ([n, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="me noopener">${esc(n)}</a></li>`;
+    $$("[data-socials]").forEach((ul) => (ul.innerHTML = contact.links.map(link).join("")));
+    $$("[data-contact]").forEach((ul) => {
+      const mail = contact.email ? `<li><a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></li>` : "";
+      ul.innerHTML = mail + contact.links.filter(([n]) => n !== "GitHub").map(link).join("");
+    });
+  }
 
-  qsa("[data-year]").forEach((el) => {
-    el.textContent = new Date().getFullYear();
-  });
+  /* ── Theme ── */
+  function bindTheme() {
+    const button = document.querySelector("[data-theme-toggle]");
+    if (!button) return;
+    const sync = () => button.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+    button.addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("arda-theme", root.dataset.theme); } catch (e) {}
+      sync();
+    });
+    sync();
+  }
+
+  /* Opened straight from the computer (file://), folder links need index.html. */
+  function fixLocalLinks() {
+    if (location.protocol !== "file:") return;
+    $$("a[href]").forEach((a) => {
+      const h = a.getAttribute("href");
+      if (!/^[a-z]+:|^#/i.test(h)) a.setAttribute("href", h.replace(/\/(#|$)/, "/index.html$1"));
+    });
+  }
+
+  /* ── Things settle into place the first time they are scrolled to ── */
+  function revealOnScroll() {
+    if (!motionOk || !("IntersectionObserver" in window)) return;
+    const items = $$("[data-works] .work, .reveal");
+    const seen = new IntersectionObserver((entries) => {
+      let n = 0;
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.style.setProperty("--wait", `${n++ * 60}ms`);
+        e.target.classList.remove("is-waiting");
+        seen.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    items.forEach((el) => {
+      if (el.classList.contains("is-open")) return;
+      el.classList.add("can-reveal", "is-waiting");
+      seen.observe(el);
+    });
+  }
+
+  window.AEK = { workItem, slugify, player };
+  bindTheme();
+  renderContact();
+  $$("[data-works]").forEach(renderList);
+  revealOnScroll();
+  fixLocalLinks();
+  $$("[data-year]").forEach((el) => (el.textContent = Math.max(2027, new Date().getFullYear())));
 })();

@@ -1,50 +1,59 @@
 <!doctype html>
-<html lang="tr" data-base="..">
+<html lang="en" data-base="..">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>About | Arda Eren Kaya</title>
-    <meta name="description" content="Arda Eren Kaya is a sound engineer and musician based in Istanbul, focusing on music production and sound design.">
-    <link rel="icon" href="data:,">
+    <title>About and contact | Arda Eren Kaya</title>
+    <meta name="description" content="Arda Eren Kaya is a sound engineer and musician based in Istanbul. Get in touch about music production, mixing, mastering, sound design or audio post-production.">
+    <link rel="canonical" href="https://ardaerenkaya.com/about/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ardaerenkaya.com/about/">
+    <meta property="og:title" content="About and contact | Arda Eren Kaya">
+    <meta property="og:description" content="Arda Eren Kaya is a sound engineer and musician based in Istanbul. Get in touch about music production, mixing, mastering, sound design or audio post-production.">
+    <meta property="og:image" content="https://ardaerenkaya.com/assets/images/share.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
+    <link rel="preload" href="../assets/fonts/Halenoir-Medium.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../assets/styles.css">
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem("arda-theme")==="dark"?"dark":"light"}catch(e){}</script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="../index.html">
-        <span class="brand-mark">AEK</span>
-        <span>Arda Eren Kaya</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a href="./">About</a>
+      <a href="../">Arda Eren Kaya</a>
+      <nav class="site-nav" aria-label="Main">
         <a href="../works/">Works</a>
-        <a href="../contact/">Contact</a>
+        <a href="../about/" aria-current="page">About</a>
+        <a href="../about/#contact">Contact</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme"></button>
       </nav>
     </header>
 
-    <main class="about-page">
-      <section class="page-hero about-page-hero">
-        <h1>About</h1>
-      </section>
-
-      <section class="about-content">
-        <div class="about-photo">
-          <img src="../assets/images/foto.jpeg" alt="Arda Eren Kaya">
+    <main id="main">
+      <h1 class="page-title"><span class="rise"><span>About</span></span></h1>
+      <div class="about">
+        <img src="../assets/images/arda-eren-kaya.webp" width="900" height="900" alt="Portrait of Arda Eren Kaya">
+        <div class="about-text">
+          <p>I'm a sound engineer and musician based in Istanbul, focusing on music production, sound design and audio post-production. I'm studying Music Technology at Bahçeşehir University.</p>
+          <p>As a freelancer I produce, mix and master music, and design sound for film and games. I've also written music for theatre productions and games.</p>
+          <p>I also develop my own tools and software for music technology, including <a href="https://practear.com/" target="_blank" rel="noopener">PractEar</a>, an ear training app for musicians.</p>
         </div>
+      </div>
 
-        <div class="about-grid">
-          <p>
-            Arda Eren Kaya is a sound engineer and musician based in Istanbul, focusing on music production, sound design, and audio post-production. He is currently studying Music Technology at Bahcesehir University. As a freelancer, he has worked on music for theatre productions, game music and sound design, as well as independent music projects.
-          </p>
-        </div>
+      <section class="contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title" class="reveal">Let's work together</h2>
+        <p>Tell me what you're working on, what you need (production, a mix or master, sound design, audio post) and when you need it.</p>
+        <ul class="contact-links" data-contact></ul>
       </section>
     </main>
 
     <footer class="site-footer">
-      <span>© <span data-year></span> Arda Eren Kaya</span>
-      <div class="social-row" data-socials></div>
+      <span>© <span data-year>2027</span> Arda Eren Kaya</span>
+      <ul data-socials></ul>
     </footer>
 
-    <script src="../assets/js/site-data.js"></script>
+    <script src="../works.js"></script>
     <script src="../assets/js/main.js"></script>
   </body>
 </html>

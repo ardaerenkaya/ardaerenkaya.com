@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="tr" data-base=".">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Yeni iş ekle</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/styles.css">
+    <style>
+      .add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px clamp(28px, 5vw, 88px); align-items: start; padding-bottom: 72px; }
+      h1 { font-size: clamp(2.3rem, 5vw, 5rem); line-height: 1; letter-spacing: -0.03em; padding: 24px 0 36px; }
+      h2 { font-size: 1.45rem; line-height: 1.15; }
+      form, .out { display: grid; gap: 26px; }
+      label { display: grid; gap: 6px; align-content: space-between; }
+      small { color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+      input:not([type="checkbox"]), textarea, select { width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; appearance: none; }
+      select { padding-right: 34px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E") right 14px center no-repeat; }
+      textarea { min-height: 84px; resize: vertical; }
+      .big input { min-height: 60px; font-size: 1.12rem; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 14px; }
+      legend { padding: 0 0 6px; }
+      .group { display: grid; gap: 8px; }
+      .group p { color: var(--soft); font-size: 0.9rem; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chips label { position: relative; display: block; }
+      .chips input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+      .chips span { display: block; padding: 8px 13px; border: 1px solid var(--line); line-height: 1.3; }
+      .chips input:hover + span { border-color: var(--ink); }
+      .chips input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+      .chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+      summary { cursor: pointer; padding: 6px 0; }
+      details > div { display: grid; gap: 26px; padding-top: 18px; }
+      .out { position: sticky; top: 24px; }
+      pre { margin: 0; padding: 16px; max-height: 320px; background: var(--shade); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.9rem/1.5 Menlo, Consolas, monospace; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+      .btn { min-height: 48px; padding: 10px 20px; border: 1px solid var(--ink); }
+      .btn.primary { background: var(--ink); color: var(--paper); }
+      .btn:disabled { background: none; color: var(--soft); border-color: var(--line); cursor: default; }
+      ol { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; }
+      .queue li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+      .queue button { text-decoration: underline; text-underline-offset: 0.2em; }
+      .out .work-row { grid-template-columns: 84px minmax(0, 1fr) 18px; gap: 2px 16px; }
+      .out .work-thumb { grid-row: 1 / span 3; align-self: start; }
+      .out :is(.work-title, .work-client, .work-role) { grid-column: 2; }
+      .out .work-title { font-size: 1.45rem; }
+      .out .work-sign { grid-column: 3; grid-row: 1; }
+      .out .work-inner { grid-template-columns: minmax(0, 1fr); padding-bottom: 24px; }
+      @media (max-width: 860px) { .add { grid-template-columns: minmax(0, 1fr); } .out { position: static; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Yeni iş ekle</h1>
+      <div class="add">
+        <form autocomplete="off">
+          <label class="big">Bağlantı
+            <input name="link" type="url" inputmode="url" placeholder="Yapıştır: YouTube, Vimeo, Spotify...">
+            <small data-status aria-live="polite"></small></label>
+          <div class="pair">
+            <label>İşin adı <input name="title" required></label>
+            <label>Sanatçı, stüdyo, yönetmen <input name="client"></label>
+          </div>
+          <fieldset>
+            <legend>Ne yaptın? Birden fazla seçebilirsin.</legend>
+            <div data-roles style="display:grid;gap:18px"></div>
+            <label>Listede yoksa İngilizce yaz <input name="otherRole" placeholder="Örneğin: Orchestral recording"></label>
+          </fieldset>
+          <div class="pair">
+            <label>Kategori <select name="category"></select></label>
+            <label>Yıl <input name="year" inputmode="numeric" maxlength="4"></label>
+          </div>
+          <label data-newcat hidden>Yeni kategorinin İngilizce adı <input name="otherCategory"></label>
+          <details>
+            <summary>Açıklama, diğer bağlantılar, kendi görselin</summary>
+            <div>
+              <label>Kısa açıklama <textarea name="text"></textarea></label>
+              <label>Diğer bağlantılar, her satıra bir tane
+                <textarea name="links" placeholder="https://..."></textarea>
+                <small>Spotify, Apple Music, App Store gibi adlar otomatik yazılır.</small></label>
+              <label>Kendi görselin <input name="file" type="file" accept="image/*">
+                <small data-img>İş henüz yayında değilse veya otomatik kapağı beğenmediysen kullan.</small></label>
+            </div>
+          </details>
+        </form>
+
+        <div class="out">
+          <h2>Sitede böyle görünecek</h2>
+          <ul class="works" data-preview></ul>
+          <div class="actions">
+            <button class="btn primary" type="button" data-copy disabled>Kopyala</button>
+            <button class="btn" type="button" data-more disabled>Sıraya ekle, yenisine geç</button>
+          </div>
+          <div data-queue hidden>
+            <h2 style="padding-bottom:12px">Sıradaki işler</h2>
+            <ul class="queue"></ul>
+          </div>
+          <ol>
+            <li data-upload hidden>Görseli <a href="https://github.com/ardaerenkaya/ardaerenkaya.com/upload/main/assets/images" target="_blank" rel="noopener">GitHub'daki images klasörüne yükle</a>. Dosya adı tam olarak <strong data-name></strong> olmalı.</li>
+            <li>Kopyala düğmesine bas, sonra <a href="https://github.com/ardaerenkaya/ardaerenkaya.com/edit/main/works.js" target="_blank" rel="noopener">works.js dosyasını GitHub'da aç</a>.</li>
+            <li>En üstteki "YENİ İŞİ BU SATIRIN ALTINA YAPIŞTIR" satırının altına yapıştır.</li>
+            <li>"Commit changes" düğmesine bas. Site birkaç dakika içinde güncellenir.</li>
+          </ol>
+          <details><summary>Kopyalanacak kod</summary><div><pre data-code tabindex="0" aria-label="Kopyalanacak kod"></pre></div></details>
+        </div>
+      </div>
+    </main>
+    <script src="works.js"></script>
+    <script src="assets/js/main.js"></script>
+    <script>
+      /* Solda sitede görünecek İngilizce ad, sağda bu formda görünen Türkçe karşılığı */
+      const ROLES = {
+        "Müzik": [["Mix", "Mix"], ["Mastering", "Mastering"], ["Recording", "Kayıt"], ["Production", "Prodüksiyon"], ["Composition", "Beste"], ["Arrangement", "Aranje"], ["Vocal editing", "Vokal edit"], ["Editing", "Edit"], ["Live sound", "Canlı ses"]],
+        "Film, dizi ve video": [["Sound design", "Ses tasarımı"], ["Dialogue editing", "Diyalog edit"], ["Foley", "Foley"], ["Sound effects editing", "Efekt edit"], ["ADR", "ADR / dublaj kaydı"], ["Re-recording mix", "Final mix"], ["Production sound", "Set sesi"], ["Audio restoration", "Ses temizleme"], ["Original score", "Film müziği"]],
+        "Oyun": [["Game sound design", "Oyun ses tasarımı"], ["Sound effects", "Ses efektleri"], ["Game music", "Oyun müziği"], ["Game audio implementation", "Oyun motoruna ses entegrasyonu"]],
+        "Reklam, sahne ve yayın": [["Advertising music", "Reklam müziği"], ["Sonic branding", "Ses kimliği / jingle"], ["Theatre music", "Tiyatro müziği"], ["Voice-over recording", "Seslendirme kaydı"], ["Podcast editing", "Podcast edit"], ["Field recording", "Saha kaydı"]]
+      };
+      const CATEGORIES = [["Music", "Müzik"], ["Film", "Film"], ["Series", "Dizi"], ["Games", "Oyun"], ["Advertising", "Reklam"], ["Theatre", "Tiyatro"], ["Podcast", "Podcast"], ["Software", "Yazılım"]];
+
+      const $ = (s) => document.querySelector(s), form = $("form"), status = $("[data-status]");
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+      const SERVICES = "YouTube, Vimeo, Spotify, SoundCloud, Apple Music veya Deezer bağlantısı. Kapak ve ad kendiliğinden gelir.";
+      status.textContent = SERVICES;
+
+      $("[data-roles]").innerHTML = Object.entries(ROLES).map(([g, list]) =>
+        `<div class="group"><p>${g}</p><div class="chips">${list.map(([en, tr]) => `<label><input type="checkbox" name="role" value="${en}"><span>${tr}</span></label>`).join("")}</div></div>`).join("");
+      const known = CATEGORIES.map(([en]) => en);
+      const extra = [...new Set((window.WORKS || []).map((w) => w.category).filter((c) => c && !known.includes(c)))].map((c) => [c, c]);
+      form.category.innerHTML = [...CATEGORIES, ...extra].map(([en, tr]) => `<option value="${esc(en)}">${esc(tr)}</option>`).join("") + '<option value="+">Yeni kategori...</option>';
+
+      /* ── Kapak ve ad bulma ── */
+      const getJson = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+      const jsonp = (u) => new Promise((ok, no) => {
+        const cb = "cb" + Math.random().toString(36).slice(2), s = document.createElement("script");
+        const end = (f, x) => { clearTimeout(timer); window[cb] = () => {}; s.remove(); f(x); };
+        const timer = setTimeout(() => end(no, new Error("zaman aşımı")), 8000);
+        window[cb] = (d) => end(ok, d);
+        s.onerror = () => end(no, new Error("yüklenemedi"));
+        s.src = u + (u.includes("?") ? "&" : "?") + "callback=" + cb;
+        document.head.append(s);
+      });
+      const LOOKUP = {
+        YouTube: (u) => getJson("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(u)).catch(() => getJson("https://noembed.com/embed?url=" + encodeURIComponent(u))),
+        Vimeo: (u) => getJson("https://vimeo.com/api/oembed.json?width=1280&url=" + encodeURIComponent(u)),
+        Spotify: (u) => getJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(u)),
+        SoundCloud: (u) => getJson("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(u)),
+        "Apple Music": async (u) => {
+          const id = (u.match(/[?&]i=(\d+)/) || u.match(/\/(\d+)(?:\?|$)/) || [])[1];
+          const d = (await jsonp(`https://itunes.apple.com/lookup?id=${id}&country=${u.match(/apple\.com\/(\w\w)/)[1]}`)).results[0];
+          return { title: d.trackName || d.collectionName, author_name: d.artistName, thumbnail_url: d.artworkUrl100.replace("100x100", "600x600") };
+        },
+        Deezer: async (u) => {
+          const [, type, id] = u.match(/(track|album|playlist)\/(\d+)/);
+          const d = await jsonp(`https://api.deezer.com/${type}/${id}?output=jsonp`);
+          return { title: d.title, author_name: d.artist && d.artist.name, thumbnail_url: d.cover_big || d.picture_big || (d.album && d.album.cover_big) };
+        }
+      };
+
+      let cover = "", lookup = 0, lastUrl = "", blob = "";
+      function suggest(field, value) {
+        const f = form[field];
+        if (value && (!f.value || f.value === f.dataset.auto)) { f.value = value; f.dataset.auto = value; }
+      }
+      async function onLink() {
+        const raw = form.link.value.trim(), p = AEK.player(raw);
+        const url = p ? p.url : "";
+        if (raw && url && url === lastUrl) return;
+        lastUrl = url; cover = "";
+        const mine = ++lookup;
+        if (!raw) { status.textContent = SERVICES; return; }
+        if (!p) {
+          status.textContent = /spotify\.link|on\.soundcloud|deezer\.page|link\.deezer/.test(raw)
+            ? "Bu kısaltılmış bir bağlantı. Tarayıcıda aç, adres çubuğundaki uzun bağlantıyı yapıştır."
+            : /^https?:\/\//.test(raw) ? "Bu site içeride oynatılamıyor, işte bağlantı olarak görünür. Kapak için aşağıdan görsel ekleyebilirsin." : "Bağlantı https:// ile başlamalı.";
+          return;
+        }
+        status.textContent = `${p.name} bulundu, kapak ve ad alınıyor...`;
+        try {
+          const d = await LOOKUP[p.name](url);
+          if (mine !== lookup) return;
+          const author = d.author_name || "";
+          let title = d.title || "";
+          if (p.name === "SoundCloud" && author && title.endsWith(" by " + author)) title = title.slice(0, -(author.length + 4));
+          suggest("title", title);
+          suggest("client", author);
+          if (d.thumbnail_url && !p.thumb) cover = d.thumbnail_url.replace(/^http:/, "https:");
+          status.textContent = `${p.name} bilgileri geldi. Adı${author ? " ve sanatçıyı" : ""} kontrol et${author ? "" : ", sanatçıyı sen yaz"}.`;
+        } catch (e) {
+          if (mine !== lookup) return;
+          status.textContent = `${p.name} oynatıcısı hazır ama ${p.thumb ? "ad" : "ad ve kapak"} alınamadı. Adı sen yaz${p.thumb ? "" : ", istersen aşağıdan görsel ekle"}.`;
+        }
+        update();
+      }
+
+      /* ── Blok üretme ── */
+      const store = { get() { try { return JSON.parse(localStorage.getItem("aek-queue")) || []; } catch (e) { return []; } }, set(q) { try { localStorage.setItem("aek-queue", JSON.stringify(q)); } catch (e) {} } };
+      let queue = store.get();
+      const block = (w) => "  {\n" + Object.entries(w).map(([k, x]) => `    ${k}: ${JSON.stringify(x)}`).join(",\n") + "\n  },\n";
+      const v = (n) => form[n].value.trim();
+
+      function roleText() {
+        const list = [...form.querySelectorAll("[name=role]:checked")].map((c) => c.value);
+        if (v("otherRole")) list.push(v("otherRole"));
+        const low = list.map((r, i) => (i && !/^[A-Z]{2}/.test(r) ? r.charAt(0).toLowerCase() + r.slice(1) : r));
+        return low.length < 2 ? low.join("") : low.slice(0, -1).join(", ") + " and " + low[low.length - 1];
+      }
+      function current() {
+        const w = {}, f = form.file.files[0], p = AEK.player(v("link"));
+        if (v("title")) w.title = v("title");
+        if (v("client")) w.client = v("client");
+        if (roleText()) w.role = roleText();
+        const cat = v("category") === "+" ? v("otherCategory") : v("category");
+        if (cat) w.category = cat;
+        if (v("year")) w.year = v("year");
+        if (p) w.link = p.url;
+        else if (/^https?:\/\//.test(v("link"))) w.link = v("link");
+        if (f) {
+          const dot = f.name.lastIndexOf(".");
+          w.image = (AEK.slugify(f.name.slice(0, dot)) || "image") + f.name.slice(dot).toLowerCase();
+        } else if (cover) w.cover = cover;
+        if (v("text")) w.text = v("text").replace(/\s+/g, " ");
+        const links = v("links").split(/\s+/).filter((l) => /^https?:\/\//.test(l));
+        if (links.length) w.links = links;
+        return w;
+      }
+      const ready = (w) => Boolean(w.title && w.role);
+      const allBlocks = () => { const w = current(); return [...(ready(w) ? [w] : []), ...queue]; };
+
+      let shown = "";
+      function update() {
+        const w = current(), f = form.file.files[0], all = allBlocks();
+        $("[data-newcat]").hidden = v("category") !== "+";
+        $("[data-img]").textContent = !f ? "İş henüz yayında değilse veya otomatik kapağı beğenmediysen kullan."
+          : f.size > 1e6 ? `Bu görsel ${(f.size / 1e6).toFixed(1).replace(".", ",")} MB. Site hızlı kalsın diye 1 MB altına küçültmen iyi olur.` : `Kodda ${w.image} olarak geçecek.`;
+        const images = all.filter((x) => x.image).map((x) => x.image);
+        $("[data-upload]").hidden = !images.length;
+        $("[data-name]").textContent = images.join(", ");
+        $("[data-code]").textContent = all.map(block).join("") || "Bağlantıyı yapıştırıp ne yaptığını seçince kod burada oluşur.";
+        $("[data-copy]").disabled = !all.length;
+        $("[data-copy]").textContent = all.length > 1 ? `${all.length} işi kopyala` : "Kopyala";
+        $("[data-more]").disabled = !ready(w);
+        $("[data-queue]").hidden = !queue.length;
+        $(".queue").innerHTML = queue.map((q, i) => `<li><span>${esc(q.title)}</span><button type="button" data-remove="${i}" aria-label="${esc(q.title)} işini sıradan çıkar">Çıkar</button></li>`).join("");
+        /* Oynatıcı yalnızca değişen bir şey varsa yeniden yüklenir. */
+        const key = JSON.stringify(w) + blob;
+        if (key === shown) return;
+        shown = key;
+        clearTimeout(update.t);
+        update.t = setTimeout(() => {
+          const li = AEK.workItem({ ...w, title: w.title || "İşin adı", image: blob }, "preview");
+          $("[data-preview]").replaceChildren(li);
+          li.toggle(true);
+        }, 250);
+      }
+
+      form.link.addEventListener("input", onLink);
+      form.file.addEventListener("change", () => {
+        if (blob) URL.revokeObjectURL(blob);
+        blob = form.file.files[0] ? URL.createObjectURL(form.file.files[0]) : "";
+      });
+      form.addEventListener("input", update);
+      form.addEventListener("change", update);
+      form.addEventListener("submit", (e) => e.preventDefault());
+
+      $("[data-more]").addEventListener("click", () => {
+        queue = [current(), ...queue];
+        store.set(queue);
+        /* Rol, kategori ve yıl kalır: aynı albümün parçalarını eklemek hızlansın. */
+        ["link", "title", "client", "text", "links", "file"].forEach((n) => { form[n].value = ""; delete form[n].dataset.auto; });
+        blob = ""; onLink(); update(); form.link.focus();
+      });
+      $(".queue").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-remove]");
+        if (!b) return;
+        queue.splice(Number(b.dataset.remove), 1);
+        store.set(queue); update();
+      });
+      $("[data-copy]").addEventListener("click", async () => {
+        const text = allBlocks().map(block).join("");
+        try { await navigator.clipboard.writeText(text); }
+        catch (e) {
+          const t = document.createElement("textarea");
+          t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+        }
+        $("[data-copy]").textContent = "Kopyalandı";
+      });
+      update();
+    </script>
+  </body>
+</html>
